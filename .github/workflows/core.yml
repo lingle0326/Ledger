@@ -25,4 +25,5 @@ jobs:
           python3 Scripts/check.py
           bash -n Scripts/verify-ios.sh
           swift --version
+          swiftc -frontend -parse Ledger/{App,Core,Views}/*.swift Tests/{Device,UI,CoreTests}/*.swift
           swift test
