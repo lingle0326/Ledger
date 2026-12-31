@@ -11,7 +11,7 @@ final class StoreTests: XCTestCase {
         defer { Store.testDestination = nil }
         _ = try await CheckLedgerIntent().perform()
         XCTAssertTrue(local.book.entries.isEmpty)
-        var intent = RecordPaymentIntent()
+        let intent = RecordPaymentIntent()
         intent.amount = "5.60"
         intent.merchant = "SQ * Market Lane Coffee"
         intent.currency = "AUD"
