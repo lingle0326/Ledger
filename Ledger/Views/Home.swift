@@ -8,12 +8,14 @@ struct Home: View {
     @ScaledMetric(relativeTo: .largeTitle) private var size = 48
 
     var body: some View {
-        TimelineView(.everyMinute) { tick in
-            let report = Report(store.book, month: tick.date, now: tick.date)
+        TimelineView(.everyMinute) { _ in
+            // The scheduled minute may precede an expense that just triggered this render.
+            let now = Date()
+            let report = Report(store.book, month: now, now: now)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(AU.format(tick.date, "MMMM yyyy") + "  /  AUD").font(.subheadline).foregroundStyle(.secondary)
+                        Text(AU.format(now, "MMMM yyyy") + "  /  AUD").font(.subheadline).foregroundStyle(.secondary)
                         Amount(report.total).font(.system(size: size, weight: .medium, design: .rounded))
                             .accessibilityLabel("Net spending this month").accessibilityValue(store.book.prefs.mask ? "Hidden" : Money.display(report.total)).accessibilityIdentifier("homeTotal")
                         if let delta = report.comparison {
