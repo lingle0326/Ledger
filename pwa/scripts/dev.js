@@ -1,5 +1,6 @@
 import {createServer} from 'node:http'
 import {createServer as secureServer} from 'node:https'
+import {createHash} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -39,6 +40,13 @@ export async function start({key,port=0,path,version,tls,unreachable}){
       for(const line of readFileSync(join(root,'public/_headers'),'utf8').split('\n')){
         const m=/^  ([\w-]+): (.+)/.exec(line)
         if(m)headers[m[1]]=m[2]
+      }
+      if(version&&tls){
+        // WebKit Playwright injects exactly this empty rule once per screenshot
+        // to synchronise animations. Only permit it in the HTTPS test harness.
+        const hash=createHash('sha256').update('body {}').digest('base64')
+        headers['Content-Security-Policy']=headers['Content-Security-Policy'].replace(
+          "style-src 'self'","style-src 'self' 'sha256-"+hash+"'")
       }
       return new Response(buf,{headers})
     }catch{return new Response('Not found',{status:404})}
