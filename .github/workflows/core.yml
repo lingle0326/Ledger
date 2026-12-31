@@ -1,0 +1,28 @@
+name: Ledger core
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Ledger/Core/**'
+      - 'Tests/CoreTests/**'
+      - 'Package.swift'
+      - '.github/workflows/core.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate project structure and portable Swift engine
+        run: |
+          python3 Scripts/check.py
+          bash -n Scripts/verify-ios.sh
+          swift --version
+          swift test
