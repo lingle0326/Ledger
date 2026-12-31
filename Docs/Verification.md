@@ -14,6 +14,8 @@
 
 两条 iOS 验证路径分别使用 [macOS 26](https://github.com/lingle0326/Ledger/actions/runs/52938095997) 和 [macOS 15 Intel](https://github.com/lingle0326/Ledger/actions/runs/52938577123)。可从 Actions 手动选择 Intel 兼容性测试。通过运行记录中的 verify 作业确认实际结果，跳过的作业不计作通过。
 
+2026-12-31 的两次首次运行均在等待约 15 分钟后结束。GitHub 的运行注释显示未能分配托管运行器。macOS 26 的一次重试也在执行首个步骤之前取消。三次均未执行 Xcode 编译，未生成模拟器截图或安装包。恢复验证可在 Actions → Ledger iOS → Run workflow 手动运行，或者在授权 Codemagic 后选择已有的 ios-verify 工作流。两者都无需分发证书。
+
 ## 初次 Windows 开发阶段的状态
 
 后续编译与测试状态以 [GitHub Actions](https://github.com/lingle0326/Ledger/actions) 对应提交为准。
