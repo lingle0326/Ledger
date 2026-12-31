@@ -9,7 +9,8 @@ async function run(){
   const browser=await (engine==='webkit'?webkit:chromium).launch({executablePath:process.env.LEDGER_CHROME||(process.platform==='win32'?process.env.USERPROFILE+'/AppData/Local/Google/Chrome/Application/chrome.exe':undefined)})
   const read=ext=>require('node:fs').readFileSync(process.env.RUNNER_TEMP+'/local.'+ext)
   const tls=engine==='webkit'&&process.env.RUNNER_TEMP?{key:read('key'),cert:read('crt')}:undefined
-  const app=await start({key,version:()=>version,tls})
+  let outage=false
+  const app=await start({key,version:()=>version,tls,unreachable:()=>outage})
   const ctx=await browser.newContext({ignoreHTTPSErrors:!!tls,viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'allow'})
   const page=await ctx.newPage(),errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -69,13 +70,19 @@ async function run(){
     await click('add');await shot('small-form');await click('close')
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
     await page.waitForFunction(()=>navigator.serviceWorker.controller!=null)
-    await ctx.setOffline(true)
+    // WebKit's protocol offline switch aborts page.reload before the service worker.
+    // Break all origin connections instead, including the site shell and API.
+    if(engine==='webkit')outage=true
+    else await ctx.setOffline(true)
+    assert.ok(await page.evaluate(()=>fetch('/api/v1/state').then(()=>false,()=>true)))
     await page.reload()
     await el('#total').waitFor()
     await click('add');await fill('merchant','Cafe <tag>');await fill('amount','0.29');await done()
     await page.reload()
     await el('.row').filter({hasText:'Cafe <tag>'}).waitFor()
-    await ctx.setOffline(false)
+    assert.equal((await app.db.prepare("SELECT count(*) n FROM records WHERE doc LIKE '%Cafe <tag>%'").bind().first()).n,0)
+    if(engine==='webkit')outage=false
+    else await ctx.setOffline(false)
     await click('sync');await synced()
     assert.equal((await app.db.prepare("SELECT count(*) n FROM records WHERE doc LIKE '%Cafe <tag>%'").bind().first()).n,1)
     console.log('Offline shell + IndexedDB + queued edit + reconnect OK')

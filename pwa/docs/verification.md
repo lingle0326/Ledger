@@ -6,6 +6,8 @@
 - Windows Chrome。通过真实页面操作登录、创建写入令牌、模拟 $5.50 Market Lane Coffee → HTTP API → SQLite → 自动 Coffee → 首页 $5.50。继续测试预算、搜索、编辑、规则学习、删除、离线刷新、离线新增 $0.29、重连仅写一次、Service Worker 更新后仍能读到记录、JSON 下载并预览 9 个重复 ID、完整恢复后再查数据库、退出清缓存。截图已人工检查，移除遮挡图表的重复同步提示，调整横轴到最后一期。覆盖 320×640、390×844、430×932 和深浅色。
 - GitHub Actions。使用 Linux 上的 Cloudflare workerd、Wrangler 本地 D1，执行数据库迁移、部署 dry run、静态资源安全头、未授权读取拒绝、写入令牌权限、重放和过期版本拒绝。未连接生产 D1。每次运行还会校验 Swift 导出的测试文件和移动浏览器交互。查看 [运行记录](https://github.com/lingle0326/Ledger/actions?query=branch%3Apwa-migration) 的逐项结论和 mobile-synthetic 截图。任一必要步骤失败会阻止发布。
 
+原生兼容性通过 GitHub 上的 Swift 编译器和原工程 Archive.encode、Archive.csv 验证。两种文件的 3 条合成记录逐笔相等，净额 AUD 4.25，规则和预算也通过校验。浏览器断网测试中 Chromium 使用浏览器离线开关，WebKit 使用本地 HTTPS 服务断开所有源站连接，要求 API 实际不可达、静态页面可重新加载、新增记录只在设备本地，恢复后服务端恰好一条。Linux WebKit 不等同于 iOS Safari。
+
 ## 还需在本人手机验收
 
 下面均是待执行步骤。不要把合成测试、Linux WebKit 或添加图标当作真实付款成功。

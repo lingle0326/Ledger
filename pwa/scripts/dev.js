@@ -24,7 +24,7 @@ export function database(path=':memory:'){
     },close:()=>db.close()
   }
 }
-export async function start({key,port=0,path,version,tls}){
+export async function start({key,port=0,path,version,tls,unreachable}){
   if(!key)throw Error('Set OWNER_KEY in this terminal only.')
   const db=database(path)
   const env={DB:db,OWNER_KEY:key,ASSETS:{async fetch(r){
@@ -46,6 +46,7 @@ export async function start({key,port=0,path,version,tls}){
   const base=(tls?'https':'http')+'://127.0.0.1:'
   const server=(tls?secureServer.bind(null,tls):createServer)(async(req,res)=>{
     try{
+      if(unreachable?.()){req.socket.destroy();return}
       const origin=base+server.address().port
       if(req.headers.host!==new URL(origin).host){res.writeHead(403);res.end();return}
       const parts=[];let n=0
