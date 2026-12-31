@@ -1,0 +1,16 @@
+Windows | Python 3.12.16 | 2026-12-31
+python Scripts/check.py
+test_amount_pattern_and_reference_cents (__main__.ReferenceCases.test_amount_pattern_and_reference_cents) ... ok
+test_forecast_reference (__main__.ReferenceCases.test_forecast_reference) ... ok
+test_melbourne_calendar_reference (__main__.ReferenceCases.test_melbourne_calendar_reference) ... ok
+test_rules_from_source (__main__.ReferenceCases.test_rules_from_source) ... ok
+test_assets (__main__.Structure.test_assets) ... ok
+test_ci_safeguards (__main__.Structure.test_ci_safeguards) ... ok
+test_project_graph (__main__.Structure.test_project_graph) ... ok
+test_simulator_selection (__main__.Structure.test_simulator_selection) ... ok
+test_swift_delimiters (__main__.Structure.test_swift_delimiters) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.221s
+
+OK

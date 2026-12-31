@@ -1,0 +1,37 @@
+# Only replace codemagic.yaml with this file after adding signing assets in Codemagic.
+workflows:
+  internal-beta:
+    name: Ledger internal TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: LedgerASC
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.ledger
+    scripts:
+      - name: Validate core logic
+        script: swift test
+      - name: Select signing profiles
+        script: xcode-project use-profiles
+      - name: Set increasing build number
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, time
+          p = Path('Ledger.xcodeproj/project.pbxproj')
+          text, count = re.subn(r'CURRENT_PROJECT_VERSION = "?[0-9]+"?;', 'CURRENT_PROJECT_VERSION = ' + str(int(time.time())) + ';', p.read_text())
+          assert count >= 2
+          p.write_text(text)
+          PY
+      - name: Archive and export
+        script: xcode-project build-ipa --project Ledger.xcodeproj --scheme Ledger
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
