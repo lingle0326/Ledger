@@ -4,6 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      intel:
+        description: Use the standard macOS 15 Intel runner for Xcode compatibility testing
+        default: false
+        type: boolean
       extended:
         description: Also test on a larger iPhone in dark mode with large text
         default: true
@@ -15,7 +19,7 @@ permissions:
 jobs:
   verify:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify-ios]')
-    runs-on: macos-26
+    runs-on: ${{ (inputs.intel || contains(github.event.head_commit.message, '[intel]')) && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
