@@ -1,0 +1,35 @@
+name: Ledger iOS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      extended:
+        description: Also test on a larger iPhone in dark mode with large text
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify-ios]')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile and test without distribution credentials
+        env:
+          EXTENDED: ${{ github.event_name == 'push' || inputs.extended }}
+        run: bash Scripts/verify-ios.sh
+      - name: Keep build logs, XCTest results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ledger-results
+          path: results/
+          retention-days: 3
+          if-no-files-found: warn
