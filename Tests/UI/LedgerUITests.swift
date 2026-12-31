@@ -18,7 +18,11 @@ final class LedgerUITests: XCTestCase {
         merchant.tap()
         merchant.typeText("Coles")
         app.buttons["saveTransaction"].tap()
-        XCTAssertTrue(app.staticTexts["homeTotal"].waitForExistence(timeout: 5))
+        let total = app.staticTexts["homeTotal"]
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        // Merely finding the label won't catch an old monthly total after a save.
+        let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "$580.00"), object: total)
+        wait(for: [updated], timeout: 5)
         XCTAssertTrue(app.buttons["newTransaction"].waitForExistence(timeout: 5))
         capture("Home")
         for tab in ["Transactions", "Insights", "Settings"] {
