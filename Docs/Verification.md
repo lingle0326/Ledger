@@ -1,5 +1,19 @@
 # 验证记录 · 2026-12-31
 
+## GitHub Actions 验证
+
+[标准 Linux 运行器 · 第 2 次核心测试](https://github.com/lingle0326/Ledger/actions/runs/52938767582) 已通过。该次提交使用 Swift 6.4.3，执行以下检查。
+
+| 检查范围 | 结果 |
+| --- | --- |
+| 工程、资源、脚本和计算参考样例 | 9 项通过，Bash 脚本语法通过 |
+| App、数据层、界面及测试 Swift 文件 | Swift 前端语法解析通过，未加载 iOS SDK |
+| LedgerCore | Swift Package 编译通过。8 项 XCTest 全部通过，0 个失败 |
+
+核心测试覆盖精确澳分、缺失字段和非澳元、商户规则学习、重复交易处理、月度及退款计算、夏令时、预算和备份恢复冲突。该结果不能替代 SwiftData 持久化、Intent 运行、图表布局或实际支付验证。
+
+两条 iOS 验证路径分别使用 [macOS 26](https://github.com/lingle0326/Ledger/actions/runs/52938095997) 和 [macOS 15 Intel](https://github.com/lingle0326/Ledger/actions/runs/52938577123)。可从 Actions 手动选择 Intel 兼容性测试。通过运行记录中的 verify 作业确认实际结果，跳过的作业不计作通过。
+
 ## 初次 Windows 开发阶段的状态
 
 后续编译与测试状态以 [GitHub Actions](https://github.com/lingle0326/Ledger/actions) 对应提交为准。
