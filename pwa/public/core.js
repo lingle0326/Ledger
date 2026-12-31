@@ -37,8 +37,9 @@ export function classify(name,prefs){
 }
 const dtf=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
 export function local(ms){
-  const s=dtf.format(ms)
-  return s.slice(6,10)+'-'+s.slice(3,5)+'-'+s.slice(0,2)+'T'+s.slice(12)
+  const p={}
+  for(const {type,value} of dtf.formatToParts(ms))p[type]=value
+  return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second
 }
 export const day=ms=>local(ms).slice(0,10)
 export const month=ms=>day(ms).slice(0,7)
@@ -47,7 +48,7 @@ export const daysIn=ym=>new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7),0)).getU
 export function instant(iso){
   check(typeof iso==='string'&&/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.test(iso),'Use ISO 8601 with time zone.')
   const t=Date.parse(iso)
-  check(t>=0&&t<4102444800000&&Number(iso.slice(8,10))<=daysIn(iso.slice(0,7)),'Invalid calendar date.')
+  check(t>=0&&t<4102444800000&&Number(iso.slice(8,10))>=1&&Number(iso.slice(8,10))<=daysIn(iso.slice(0,7)),'Invalid calendar date.')
   return t
 }
 export function melbourneTime(input){

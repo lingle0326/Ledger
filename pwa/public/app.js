@@ -134,6 +134,7 @@ function status(){
 }
 function render(){
   if(!book||locked){
+    if(dialog.open)dialog.close()
     nav.innerHTML=''
     if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1>Ledger</h1><p>Your personal spending, in AUD.</p><label>Access key<input required type="password" name="key" autocomplete="current-password" placeholder="Enter your owner key"></label><button class="primary">Sign in</button><p>Use a trusted device. Your ledger is saved here for offline access.</p></form>'
     return

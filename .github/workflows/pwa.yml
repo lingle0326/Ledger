@@ -39,7 +39,10 @@ jobs:
         if: "!cancelled()"
       - run: node test/browser.cjs
         if: "!cancelled()"
-      - run: ENGINE=webkit node test/browser.cjs
+      - name: WebKit on HTTPS loopback
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$RUNNER_TEMP/local.key" -out "$RUNNER_TEMP/local.crt"
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/local.crt" ENGINE=webkit node test/browser.cjs
         if: "!cancelled()"
       - uses: actions/upload-artifact@v7
         if: always()
