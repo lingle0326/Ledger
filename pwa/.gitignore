@@ -1,0 +1,10 @@
+node_modules/
+.dev.vars*
+.env*
+!.env.example
+.wrangler/
+*.sqlite*
+results/
+.local/
+wrangler.deploy.json
+dist/
