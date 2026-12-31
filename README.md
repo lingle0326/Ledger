@@ -2,9 +2,13 @@
 
 面向澳洲日常消费的离线 AUD 账本。使用 SwiftUI、SwiftData、App Intents 和 Swift Charts。最低 iOS 17，iPhone 竖屏，默认英文界面，墨尔本记账日。没有注册、服务器、第三方 SDK 或 API 密钥。
 
-[查看 iOS 构建和模拟器测试](https://github.com/lingle0326/Ledger/actions/workflows/ios.yml)。自动化测试不代表真实 Apple Pay 刷卡已验证。首次验证先用免费额度，无需购买 Apple 会员。详见 [测试记录](Docs/Verification.md)。
+Codemagic 已完成 iPhone 无签名 Release 构建和两台模拟器的测试。真机安装、快捷指令映射和真实 Apple Pay 触发仍待验证。详见 [测试记录](Docs/Verification.md)。
 
-## 在 Windows 上启动云端验证
+## Windows 云端验证
+
+已验证的方式是将仓库添加到 Codemagic，使用 main 分支中的 ios-verify。选择个人账户的免费 Mac mini M2 分钟，手动启动 Ledger simulator and unsigned device build。完成后可在 Artifacts 下载测试日志和浅色、深色界面截图。此任务不上传应用也不产生可直接安装的 IPA。
+
+### 备用 GitHub Actions 流程
 
 1. 如果你是项目维护者，可直接跳到第 3 步。要在自己的账户下独立验证，可在 [GitHub](https://github.com/new) 创建一个空的 **Private** 仓库。不要勾选 README、许可证或 gitignore。确认 Actions 有剩余额度，限制付费超额使用。项目只需要标准 macOS 托管运行器。
 2. 解压本包，进入含有 Ledger.xcodeproj 的目录。在 Windows 资源管理器地址栏输入 powershell。安装了 [Git for Windows](https://git-scm.com/download/win) 后可以用以下命令。将 OWNER/REPO 换成自己的仓库路径。初次推送按 Git 的浏览器授权提示操作。若本目录已经是仓库，先确认远端和暂存区，只推送项目文件。
