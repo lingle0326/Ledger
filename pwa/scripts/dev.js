@@ -53,6 +53,7 @@ export async function start({key,port=0,path,version,tls}){
       const headers=new Headers(req.headers);headers.set('CF-Connecting-IP','local')
       const r=new Request(new URL(req.url,origin),{method:req.method,headers,body:n?Buffer.concat(parts):undefined})
       const response=await worker.fetch(r,env)
+      if(version&&response.status===403)console.warn('Origin check:',r.headers.get('Origin')===origin,r.headers.get('Origin')==='null',r.headers.has('Origin'),r.headers.get('X-Ledger')==='1')
       res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()))
     }catch{res.writeHead(500);res.end()}
   })

@@ -6,7 +6,7 @@ export async function api(path,data,version){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000)
   try{
     const res=await fetch('/api/v1/'+path,{headers,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,
-      signal:controller.signal,cache:'no-store',redirect:'error',mode:'same-origin'})
+      signal:controller.signal,cache:'no-store',redirect:'error',mode:'cors',credentials:'same-origin',referrerPolicy:'same-origin'})
     const value=await res.json()
     check(res.ok,value.error||'Sync failed',res.status)
     return value

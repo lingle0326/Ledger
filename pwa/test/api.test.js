@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start} from '../scripts/dev.js'
-import {uuid,defaults,cents,instant,day,local,melbourneTime,zoned,report,settings,classify,sum} from '../public/core.js'
+import {uuid,defaults,cents,instant,day,local,melbourneTime,zoned,report,settings,classify,sum,planFor} from '../public/core.js'
 import {decode,preview,csv,backup} from '../public/transfer.js'
 
 const key=uuid().replaceAll('-','')+uuid().replaceAll('-','')
@@ -54,7 +54,7 @@ async function setup(t){
   async function api(path,data,status=200,headers={}){
     const r=await fetch(app.url+'/api/v1/'+path,{method:data?'POST':'GET',headers:{Origin:app.url,'X-Ledger':'1','Content-Type':'application/json',Cookie:cookie,...headers},body:data?JSON.stringify(data):undefined})
     const out=await r.json()
-    assert.equal(r.status,status,path+' '+JSON.stringify(out))
+    assert.ok([status].flat().includes(r.status),path+' returned '+r.status+' '+(out.error||''))
     if(r.headers.get('Set-Cookie')){
       assert.match(r.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/)
       cookie=r.headers.get('Set-Cookie').split(';')[0]
@@ -119,4 +119,21 @@ test('atomic restore rejects stale preview and invalid rows',async t=>{
   assert.equal((await rows()).length,1)
   await api('ops',op)
   assert.equal((await rows())[0].id,row.id)
+})
+test('concurrent repeated payment is recorded once, ledger revisions are stable',async t=>{
+  const {api,init,pay,rows}=await setup(t);await init()
+  const results=await Promise.all(Array.from({length:5},()=>pay({},[200,201])))
+  assert.equal(results.filter(r=>!r.replayed).length,1)
+  assert.equal((await rows()).length,1)
+  const {version}=await api('state')
+  assert.equal((await api('state',null,200,{'X-Ledger-Version':String(version)})).unchanged,true)
+})
+test('budget boundaries, negative net refund and multiple years',()=>{
+  const p=defaults()
+  p.plans={'2025-10':{total:10000,limits:{coffee:500}},'2026-02':{limits:{}}}
+  assert.equal(planFor(p,'2025-09').total,undefined)
+  assert.equal(planFor(p,'2026-01').limits.coffee,500)
+  assert.equal(planFor(p,'2026-02').total,undefined)
+  const r=report([{...row,kind:'Refund'}],'2025-01',instant('2025-01-01T01:00Z'))
+  assert.deepEqual([r.total,r.forecast,r.today],[-550,-550,-550])
 })
