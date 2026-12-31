@@ -8,5 +8,13 @@ workflows:
     scripts:
       - name: Run iOS verification
         script: bash Scripts/verify-ios.sh
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          test -d .work/DerivedData/Build/Products/Release-iphoneos/Ledger.app
+          mkdir -p .work/ipa/Payload
+          ditto .work/DerivedData/Build/Products/Release-iphoneos/Ledger.app .work/ipa/Payload/Ledger.app
+          cd .work/ipa
+          zip -qry ../../results/Ledger-unsigned.ipa Payload
     artifacts:
       - results/**
