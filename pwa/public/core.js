@@ -24,7 +24,7 @@ export const norm=s=>clean(s).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCas
 export const defaults=()=>({
   categories:['Coffee','Dining','Groceries','Transport','Rent','Utilities','Shopping','Fitness','Education','Entertainment','Subscriptions','Health','Other'].map(name=>({
     id:name.toLowerCase(),name,hidden:false,fixed:['Rent','Utilities','Fitness','Subscriptions'].includes(name)
-  })), rules:{},plans:{},appearance:'System',cover:true,mask:false
+  })), rules:{},plans:{},appearance:'Dark',cover:true,mask:false
 })
 export const builtins={'market lane coffee':'coffee','market lane':'coffee','woolworths':'groceries','coles':'groceries','aldi':'groceries',
   'uber eats':'dining','ubereats':'dining','uber':'transport','anytime fitness':'fitness','netflix':'subscriptions','spotify':'subscriptions',
@@ -138,3 +138,4 @@ export function report(rows,ym,now=Date.now()){
     cats:[...cats.entries()].sort((a,b)=>b[1]-a[1]),Daily:days,Weekly:weeks.map(w=>({...w,label:w.label+'–'+w.end})),Monthly:months,
     Yearly:Object.entries(years).map(([label,value])=>({label,value}))}
 }
+

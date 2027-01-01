@@ -152,17 +152,18 @@ function render(){
   document.documentElement.lang=locale
   nav.setAttribute('aria-label',t('Main'))
   if(!book||locked){
+    document.documentElement.dataset.theme='Dark'; document.querySelector("meta[name=theme-color]").content='#0e0d0b'
     if(dialog.open)dialog.close()
     nav.innerHTML=''
-    if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1>Ledger</h1><p>'+t('Your personal spending, in AUD.')+'</p><label>'+t('Access key')+'<input required type="password" name="key" autocomplete="current-password" placeholder="'+t('Enter your owner key')+'"></label><button class="primary">'+t('Sign in')+'</button><p>'+t('Use a trusted device. Your ledger is saved here for offline access.')+'</p></form>'+languagePicker()
+    if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1 class="brand" aria-label="Ledger">Lēdger</h1><p>'+t('Your personal spending, in AUD.')+'</p><label>'+t('Access key')+'<input required type="password" name="key" autocomplete="current-password" placeholder="'+t('Enter your owner key')+'"></label><button class="primary">'+t('Sign in')+'</button><p>'+t('Use a trusted device. Your ledger is saved here for offline access.')+'</p></form>'+languagePicker()
     return
   }
   document.documentElement.dataset.theme=book.prefs.appearance
   const dark=book.prefs.appearance==='Dark'||(book.prefs.appearance==='System'&&matchMedia('(prefers-color-scheme:dark)').matches)
-  $('meta[name=theme-color]').content=dark?'#131816':'#f8f7f1'
+  $('meta[name=theme-color]').content=dark?'#0e0d0b':'#faf6ed'
   if($('#q')===document.activeElement){$('.status').outerHTML=status();$('#list').innerHTML=list();return}
   const h=tab==='Home',r=report(book.rows,ym),p=planFor(book.prefs,ym)
-  main.innerHTML='<header>'+(h?logo:'')+'<h1>'+(h?'Ledger':t(tab))+'</h1>'+(h?mini('mask','eye',book.prefs.mask?t('Show values'):t('Hide values')):'')+btn('add',icon('add'),'plus',t('Add transaction'))+'</header>'+
+  main.innerHTML='<header>'+(h?'<h1 class="brand" aria-label="Ledger">Lēdger</h1>':'<h1>'+t(tab)+'</h1>')+(h?mini('mask','eye',book.prefs.mask?t('Show values'):t('Hide values')):'')+btn('add',icon('add'),'plus',t('Add transaction'))+'</header>'+
     '<div class="signals">'+status()+(book.queue.length||issue||book.conflict?btn('syncInfo',pending(book.queue.length)+(chinese()?' · 详情':' · Details'),'text'):update?btn('update',t('Install update'),'text'):'')+'</div>'+
     (h?home(r,p):tab==='Transactions'?transactions():tab==='Insights'?insights(r,p):preferences())
   nav.innerHTML=tabs.map(k=>btn(k,icon(k)+t(k),k===tab?'current':'')).join('')
@@ -457,3 +458,4 @@ async function updates(){
 }
 load().then(refresh).catch(()=>{main.textContent=t('Allow website storage to open Ledger.')})
 updates().catch(()=>notice(t('Could not prepare offline access. Reopen online.')))
+

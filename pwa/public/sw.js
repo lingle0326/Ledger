@@ -1,4 +1,4 @@
-const cacheName='ledger-ui-1.0.0-i18n'
+const cacheName='ledger-ui-1.0.0-champagne'
 const shell=['/','/manifest.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png','/style.css','/app.js','/core.js','/sync.js','/transfer.js','/i18n.js','/version.json']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell.map(url=>new Request(url,{cache:'reload'}))))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -11,3 +11,4 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin||!shell.includes(u.pathname))return
   e.respondWith(caches.open(cacheName).then(async c=>(await c.match(u.pathname))||fetch(e.request)))
 })
+
