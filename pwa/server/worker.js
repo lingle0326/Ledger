@@ -79,14 +79,21 @@ async function wallet(db,r){
   check(bearer&&await q('SELECT 1 AS ok FROM shortcuts WHERE owner=? AND token=?',owner,token).first(),'Unauthorised.',401)
   try{
     const v=await bodyOf(r)
-    check(v.source==='apple_pay'&&validId(v.idempotencyKey)&&v.idempotencyKey.length>=8,'Use source apple_pay and a stable request ID.')
+    check(v.source==='apple_pay','Use source apple_pay.')
+    const key=v.idempotencyKey
+    check(key===undefined||(validId(key)&&key.length>=8),'Invalid optional idempotencyKey.')
     check(v.currency==='AUD','Only AUD is accepted.',422)
     check(typeof v.amount==='string'||typeof v.amount==='number','Invalid amount.')
     const paid=cents(v.amount),stamp=instant(v.transactionDate)
     check(stamp<=Date.now()+300000,'Transaction date is in the future.')
     check(v.merchant==null||typeof v.merchant==='string','Invalid merchant.')
-    const name=clean(v.merchant),op='apple:'+v.idempotencyKey
+    const name=clean(v.merchant)
     const hash=await digest(JSON.stringify([paid,stamp,name]))
+    // Preserve the existing key space and fingerprint for older shortcuts.
+    // Only collapse exact payments with merchant and at least second precision.
+    // Never use fuzzy store matching or a time bucket as a unique payment ID.
+    const precise=name!==''&&/T\d\d:\d\d:\d\d/.test(v.transactionDate)
+    const op=key!==undefined?'apple:'+key:precise?'apple:auto:'+hash:'apple:review:'+uuid()
     const fresh=await commit(db,op,hash,async q=>{
       const prefs=prefOf(await get(q,'prefs'))
       const group=classify(name,prefs)
@@ -95,6 +102,7 @@ async function wallet(db,r){
         origin:'Shortcut',method:'Apple Pay',kind:'Expense',review}
       return [save(q,data.id,op,data),event(q,review?'Check duplicate':'Recorded')]
     },token)
+    if(!fresh&&key===undefined)await event(q,'Exact replay').run().catch(()=>{})
     return send({ok:true,replayed:!fresh},fresh?201:200)
   }catch(e){
     await event(q,e.status===409?'Request ID conflict':e.status===422?'Unsupported currency':e.status===400?'Invalid payment':'Import failed').run().catch(()=>{})

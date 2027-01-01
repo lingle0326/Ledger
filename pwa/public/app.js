@@ -272,7 +272,7 @@ function rules(){
 }
 const endpoint=location.origin+'/api/v1/transactions/apple-pay'
 function shortcut(){
-  sheet('Apple Pay','<p>'+t('In Shortcuts, run a Transaction automation immediately. POST JSON with amount, merchant, currency (AUD), transactionDate (ISO 8601), source (apple_pay) and a stable idempotencyKey.')+'</p>'+
+  sheet('Apple Pay','<p>'+t('In Shortcuts, run a Transaction automation immediately. Send five JSON fields via POST: amount, merchant, currency (AUD), transactionDate (ISO 8601 with seconds and time zone) and source (apple_pay). Retry with the original date.')+'</p>'+
     '<code>'+esc(endpoint)+'</code>'+btn('copyURL',t('Copy API address'),'secondary')+
     '<p>'+t('Authorization · Bearer + space + write token. Test with a small payment and check Recent.')+'</p>'+
     btn('rotate',book.tokenSince?t('Replace write token'):t('Create write token'),'primary')+(book.tokenSince?btn('revoke',t('Revoke token'),'danger'):'')+

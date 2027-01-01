@@ -42,7 +42,7 @@ async function run(){
     await click('close')
     const payment=async (merchant,amount,days=0)=>{
       const time=new Date(Date.now()-86400000*days)
-      const r=await fetch(app.url+'/api/v1/transactions/apple-pay',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({amount,merchant,transactionDate:time.toISOString(),currency:'AUD',source:'apple_pay',idempotencyKey:crypto.randomUUID()})})
+      const r=await fetch(app.url+'/api/v1/transactions/apple-pay',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({amount,merchant,transactionDate:time.toISOString(),currency:'AUD',source:'apple_pay'})})
       assert.equal(r.status,201)
     }
     await payment('Market Lane Coffee',5.5)

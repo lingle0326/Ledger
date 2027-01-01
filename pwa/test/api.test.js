@@ -128,6 +128,53 @@ test('concurrent repeated payment is recorded once, ledger revisions are stable'
   const {version}=await api('state')
   assert.equal((await api('state',null,200,{'X-Ledger-Version':String(version)})).unchanged,true)
 })
+test('five-field shortcut retries converge, including equivalent offsets, cents and concurrent deliveries',async t=>{
+  const {api,init,pay,rows}=await setup(t);await init()
+  const noID={idempotencyKey:undefined}
+  const out=await Promise.all(Array.from({length:5},()=>pay(noID,[200,201])))
+  assert.equal(out.filter(x=>!x.replayed).length,1)
+  await pay({...noID,amount:'5.50',transactionDate:'2024-12-31T23:30:00Z'},200)
+  const entries=await rows()
+  assert.equal(entries.length,1)
+  const e=entries[0]
+  assert.equal(e.category,'coffee')
+  assert.equal(sum(entries),550)
+  assert.equal((await api('state')).events[0].status,'Exact replay')
+  await api('ops',{id:uuid(),changes:[{id:e.id,base:e.rev,value:null}]})
+  await pay(noID,200)
+  assert.equal((await rows()).length,0)
+})
+test('similar payments survive review, distinct amounts, merchants and times count separately',async t=>{
+  const {api,init,pay,rows}=await setup(t);await init()
+  const noID={idempotencyKey:undefined}
+  await pay(noID)
+  const next={...noID,transactionDate:'2025-01-01T10:30:00.001+11:00'}
+  await pay(next)
+  await pay(next,200)
+  const candidate=(await rows()).find(r=>r.review)
+  assert.equal(sum(await rows()),550)
+  await api('ops',{id:uuid(),changes:[{id:candidate.id,base:candidate.rev,value:{...candidate,review:false}}]})
+  assert.equal(sum(await rows()),1100)
+  await pay({...noID,amount:5.51})
+  await pay({...noID,merchant:'Coles'})
+  await pay({...noID,transactionDate:'2025-01-01T10:32:01+11:00'})
+  assert.equal(sum(await rows()),2751)
+  await pay({...noID,merchant:'SQ * Market Lane Coffee 03'})
+  await pay({idempotencyKey:'explicit-id'})
+  assert.equal((await rows()).filter(r=>r.review).length,2)
+})
+test('ambiguous missing merchant or minute-only time is preserved, malformed keys stay invalid',async t=>{
+  const {init,pay,rows}=await setup(t);await init()
+  for(const part of [{merchant:null},{transactionDate:'2025-01-01T10:30+11:00'}]){
+    const v={idempotencyKey:undefined,...part}
+    await pay(v);await pay(v)
+  }
+  assert.equal((await rows()).length,4)
+  assert.equal((await rows()).filter(r=>r.review).length,2)
+  for(const idempotencyKey of [null,'',123,'short','bad key!'])await pay({idempotencyKey},400)
+  await pay({idempotencyKey:undefined,source:'manual'},400)
+  await pay({idempotencyKey:undefined,currency:'USD'},422)
+})
 test('budget boundaries, negative net refund and multiple years',()=>{
   const p=defaults()
   p.plans={'2025-10':{total:10000,limits:{coffee:500}},'2026-02':{limits:{}}}

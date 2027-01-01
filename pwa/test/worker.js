@@ -12,13 +12,13 @@ await send('state',null,401)
 const session=await send('login',{key},200)
 const owner={Cookie:session.headers.get('Set-Cookie').split(';')[0]}
 const token=(await (await send('token',{action:'rotate'},200,owner)).json()).token
-const data={amount:5.50,merchant:'Market Lane Coffee',currency:'AUD',transactionDate:new Date().toISOString(),source:'apple_pay',idempotencyKey:crypto.randomUUID()}
+const data={amount:5.50,merchant:'Market Lane Coffee',currency:'AUD',transactionDate:new Date().toISOString(),source:'apple_pay'}
 const writer={Authorization:'Bearer '+token}
 await send('state',null,401,writer)
 await send('transactions/apple-pay',data,201,writer)
-await send('transactions/apple-pay',data,200,writer)
+assert.equal((await (await send('transactions/apple-pay',data,200,writer)).json()).replayed,true)
 const state=await (await send('state',null,200,owner)).json()
-const record=state.records.find(x=>x.rev==='apple:'+data.idempotencyKey)
+const record=state.records.find(x=>x.rev.startsWith('apple:auto:')&&JSON.parse(x.doc).date===Date.parse(data.transactionDate))
 const e=JSON.parse(record.doc)
 assert.equal(e.cents,550)
 assert.equal(e.category,'coffee')
