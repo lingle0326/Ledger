@@ -103,6 +103,14 @@ input[type=checkbox]{min-height:0;width:1.25rem;height:1.25rem;margin:0;accent-c
 #login{max-width:23rem;margin:14vh auto 0}
 #login .logo{width:4rem;margin-bottom:1rem}
 #login label{margin-top:2rem}
+.language{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;border-bottom:1px solid var(--hair)}
+.language h3{margin:0;color:var(--ink);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:normal}
+.language .segments{margin:.35rem 0;width:12rem;max-width:100%}
+.language button{white-space:nowrap}
+#login+.language{border:0;max-width:23rem;margin:1rem auto}
+:lang(zh) :is(h1,h2,h3,.eyebrow){letter-spacing:normal}
+:lang(zh) nav button{font-size:.82rem}
+:lang(zh) .hero #total,:lang(zh) .big{letter-spacing:-.04em}
 #notice{background:var(--ink);color:var(--paper);position:fixed;inset:auto 1rem calc(5rem + env(safe-area-inset-bottom));margin:auto;max-width:32rem;padding:.9rem;border-radius:1rem;text-align:center;font-size:.9rem}
 code{display:block;word-break:break-all;background:var(--tint);padding:.85rem;border-radius:.75rem;user-select:all}
 @media(max-width:355px){main,dialog{padding-inline:.8rem}.hero{padding:1rem}.three b{font-size:.86rem}.row{gap:.55rem}h1{font-size:1.7rem}nav button{font-size:.66rem}}

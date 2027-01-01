@@ -1,5 +1,7 @@
 # Ledger · iPhone 网页版
 
+**切换语言**　登录页或 Settings → Language 可直接选择「简体中文」或 English。默认英文，偏好保存在当前设备的浏览器或主屏幕 App 中，离线也可切换。内置分类按语言显示，商户名、自定义分类、澳元金额、墨尔本时区、接口和备份格式保持不变。
+
 一个人、一套澳元账本、一个独立站点。原生 iOS 工程仍在仓库根目录。网页版不使用 App Intents、开发者模式、证书或 Apple Developer 会员。付款触发依靠 iPhone 的「快捷指令」，写入的是个人部署的 Cloudflare D1。使用前需接受账单将由 Cloudflare 托管这一变化。
 
 - [部署与 iPhone 安装](docs/deploy.md)

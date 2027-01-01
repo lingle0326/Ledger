@@ -1,5 +1,5 @@
-const cacheName='ledger-ui-1.0.0'
-const shell=['/','/manifest.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png','/style.css','/app.js','/core.js','/sync.js','/transfer.js','/version.json']
+const cacheName='ledger-ui-1.0.0-i18n'
+const shell=['/','/manifest.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png','/style.css','/app.js','/core.js','/sync.js','/transfer.js','/i18n.js','/version.json']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell.map(url=>new Request(url,{cache:'reload'}))))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith('ledger-ui-')&&k!==cacheName)await caches.delete(k)

@@ -2,6 +2,8 @@ import {uuid,check,settings,entry,clean,cents,decimal,money,local,day,month,shif
 import {book,issue,locked,busy,api,load,sync,save,logout} from './sync.js'
 import {csv,backup,decode,preview} from './transfer.js'
 
+import {locale,changeLanguage,chinese,t,categoryName,usage,pending,records} from './i18n.js'
+
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),dialog=$('dialog')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const paths={
@@ -34,15 +36,15 @@ const tabs=['Home','Transactions','Insights','Settings']
 let tab='Home',ym=month(Date.now()),period='Daily',filters={},query='',limit=60,version='',reg,update=false
 let notifyTimer,formSave,editing,importing,editPrefs,baseRev,submitting=false
 const group=id=>book.prefs.categories.find(c=>c.id===id)
-const category=id=>esc(group(id)?.name||'Uncategorised')
+const category=id=>esc(categoryName(group(id)))
 const cash=n=>book.prefs.mask?'••••':esc(money(n))
-const fmt=(s,opts)=>new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{timeZone:'UTC',...opts})
+const fmt=(s,opts)=>new Date(s+'T12:00:00Z').toLocaleDateString(locale,{timeZone:'UTC',...opts})
 const titleMonth=()=>fmt(ym+'-01',{month:'long',year:'numeric'})
 const logo='<img class="logo" src="/icon-180.png" alt="">'
 function notice(text){
   clearTimeout(notifyTimer)
   const node=dialog.open?$('#error'):$('#notice')
-  node.textContent=text
+  node.textContent=t(text)
   notifyTimer=setTimeout(()=>node.textContent='',5200)
 }
 function go(dest){
@@ -50,31 +52,41 @@ function go(dest){
   if(tab==='Home')ym=month(Date.now())
   render();scrollTo(0,0)
 }
+function languagePicker(){
+  const choices=[['en-AU','English'],['zh-Hans','简体中文']]
+  return '<div class="language"><h3>'+t('Language')+'</h3><div class="segments" role="group" aria-label="'+t('Language')+'">'+
+    choices.map(([id,name])=>'<button type="button" lang="'+id+'" data-a="language:'+id+'" class="'+(id===locale?'active':'')+'" aria-pressed="'+(id===locale)+'">'+name+'</button>').join('')+'</div></div>'
+}
+function balance(left,summary=false){
+  const value=cash(Math.abs(left))
+  if(chinese())return (left<0?'已超支 ':'剩余 ')+value
+  return value+(left>=0?' left':summary?' over budget':' over')
+}
 function bar(value,max){
-  return '<progress aria-label="Budget used" class="'+(value>max?'over':'')+'" max="'+max+'" value="'+Math.max(0,Math.min(max,value))+'"></progress>'
+  return '<progress aria-label="'+t('Budget used')+'" class="'+(value>max?'over':'')+'" max="'+max+'" value="'+Math.max(0,Math.min(max,value))+'"></progress>'
 }
 function budget(label,value,max){
   if(!max)return pair(label,cash(value))
-  return '<div class="budget">'+pair(label,cash(value)+' / '+cash(max))+bar(value,max)+pair(Math.round(value/max*100)+'% used',cash(Math.abs(max-value))+(max<value?' over':' left'),'meta')+'</div>'
+  return '<div class="budget">'+pair(label,cash(value)+' / '+cash(max))+bar(value,max)+pair(usage(Math.round(value/max*100)),balance(max-value),'meta')+'</div>'
 }
 function monthPicker(){
-  return '<div class="month">'+mini('prev','back','Previous month')+btn('month',titleMonth(),'monthName')+mini('next','next','Next month')+'</div>'
+  return '<div class="month">'+mini('prev','back',t('Previous month'))+btn('month',titleMonth(),'monthName')+mini('next','next',t('Next month'))+'</div>'
 }
 function activity(rows,dates=false){
-  if(!rows.length)return empty('No transactions here yet.')
+  if(!rows.length)return empty(t('No transactions here yet.'))
   let last=''
   return rows.map(e=>{
     const header=dates&&last!==e.day?'<h3>'+fmt(e.day,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</h3>':''
     last=e.day
-    const label=e.review?'Check duplicate':e.kind==='Expense'?category(e.category):e.kind
-    return header+btn('edit:'+e.id,'<i class="bubble '+esc(e.category)+'">'+icon(e.category)+'</i><span><strong>'+esc(e.merchant||'Unknown merchant')+'</strong><small class="'+(e.review?'warn':'')+'">'+label+' · '+(dates?esc(e.method)+(e.origin==='Shortcut'?' · Auto':' · Manual'):e.day===day(Date.now())?'Today':fmt(e.day,{month:'short',day:'numeric'}))+'</small></span><b class="'+(e.kind==='Expense'?'':'green')+'">'+(e.kind==='Expense'?'':'+')+cash(e.cents)+'</b>','row')
+    const label=e.review?t('Check duplicate'):e.kind==='Expense'?category(e.category):t(e.kind)
+    return header+btn('edit:'+e.id,'<i class="bubble '+esc(e.category)+'">'+icon(e.category)+'</i><span><strong>'+esc(e.merchant||t('Unknown merchant'))+'</strong><small class="'+(e.review?'warn':'')+'">'+label+' · '+(dates?esc(t(e.method))+' · '+t(e.origin==='Shortcut'?'Auto':'Manual'):e.day===day(Date.now())?t('Today'):fmt(e.day,{month:'short',day:'numeric'}))+'</small></span><b class="'+(e.kind==='Expense'?'':'green')+'">'+(e.kind==='Expense'?'':'+')+cash(e.cents)+'</b>','row')
   }).join('')
 }
 function chart(series,detail=false){
-  if(!series.length||!series.some(d=>d.value)||book.prefs.mask)return empty(book.prefs.mask?'Amounts hidden':'No spending in this period.')
+  if(!series.length||!series.some(d=>d.value)||book.prefs.mask)return empty(book.prefs.mask?t('Amounts hidden'):t('No spending in this period.'))
   const max=Math.max(0,...series.map(d=>d.value)),min=Math.min(0,...series.map(d=>d.value))
   const y=v=>8+94*(max-v)/(max-min),w=310/series.length
-  let svg='<svg class="graph" aria-label="Net spending" viewBox="0 0 320 127" role="img">'
+  let svg='<svg class="graph" aria-label="'+t('Net spending')+'" viewBox="0 0 320 127" role="img">'
   for(const v of [max,(max+min)/2,min])svg+='<line x1="4" x2="316" y1="'+y(v)+'" y2="'+y(v)+'"/>'
   series.forEach(({label,value},i)=>{
     const x=5+w*i,mid=x+w/2,width=Math.min(32,w*.68)
@@ -82,61 +94,67 @@ function chart(series,detail=false){
     const step=Math.ceil(series.length/(label.length>=5?5:7))
     if((series.length-1-i)%step===0)svg+='<text x="'+Math.max(20,Math.min(300,mid))+'" y="121">'+(label.length===7?fmt(label+'-01',{month:'short'}):label)+'</text>'
   })
-  return pair('Peak',cash(max),'meta')+svg+'</svg>'+(detail?'<details><summary>View values</summary>'+series.map(d=>pair(esc(d.label),cash(d.value))).join('')+'</details>':'')
+  return pair(t('Peak'),cash(max),'meta')+svg+'</svg>'+(detail?'<details><summary>'+t('View values')+'</summary>'+series.map(d=>pair(esc(d.label),cash(d.value))).join('')+'</details>':'')
 }
 function distribution(r,compact=false){
   const positive=r.cats.reduce((n,[,v])=>n+Math.max(0,v),0)
-  if(!r.cats.length)return empty('Categories appear as you spend.')
+  if(!r.cats.length)return empty(t('Categories appear as you spend.'))
   return r.cats.slice(0,compact?4:undefined).map(([id,n])=>{
     const pct=positive&&n>0?Math.round(100*n/positive):0
-    return '<div class="share">'+pair('<i class="dot '+esc(id)+'"></i>'+category(id)+' <small>'+pct+'%</small>',cash(n))+'<progress class="'+esc(id)+'" aria-label="'+category(id)+' share" value="'+pct+'" max="100"></progress></div>'
+    return '<div class="share">'+pair('<i class="dot '+esc(id)+'"></i>'+category(id)+' <small>'+pct+'%</small>',cash(n))+'<progress class="'+esc(id)+'" aria-label="'+category(id)+(chinese()?'占比':' share')+'" value="'+pct+'" max="100"></progress></div>'
   }).join('')
 }
 function comparison(r){
   const diff=r.total-r.previous
-  return r.previous===null?'No prior spending to compare':diff===0?'Same as last month':cash(Math.abs(diff))+(diff>0?' more':' less')+' than '+(ym===month(Date.now())?'this time ':'')+'last month'
+  if(chinese()&&r.previous!==null){
+    const prior=ym===month(Date.now())?'上月同期':'上月'
+    return diff===0?'与'+prior+'持平':'比'+prior+(diff>0?'多花 ':'少花 ')+cash(Math.abs(diff))
+  }
+  return r.previous===null?t('No prior spending to compare'):diff===0?t('Same as last month'):cash(Math.abs(diff))+(diff>0?' more':' less')+' than '+(ym===month(Date.now())?'this time ':'')+'last month'
 }
 function home(r,p){
   const left=p.total-r.total
   return '<section class="hero"><div class="eyebrow">'+titleMonth()+' · AUD</div><h2 id="total">'+cash(r.total)+'</h2><small>'+comparison(r)+'</small>'+
-    (p.total?'<div class="budget">'+pair(cash(Math.abs(left))+(left<0?' over budget':' left'),Math.round(r.total/p.total*100)+'% used')+bar(r.total,p.total)+'</div>':btn('budget','Set a monthly budget '+icon('next'),'setup'))+
-    '<div class="three">'+[['Today',r.today],['Everyday',r.daily],['Fixed',r.fixed]].map(([a,b])=>'<div><small>'+a+'</small><b>'+cash(b)+'</b></div>').join('')+'</div></section>'+
-    '<section>'+pair('<h2>Recent</h2>',btn('Transactions','See all','text'))+activity(book.rows.slice(0,4))+'</section>'+
-    '<section>'+pair('<h2>Daily spending</h2>',btn('Insights','Insights','text'))+chart(r.Daily)+'</section><section><h2>By category</h2>'+distribution(r,true)+'</section>'
+    (p.total?'<div class="budget">'+pair(balance(left,true),usage(Math.round(r.total/p.total*100)))+bar(r.total,p.total)+'</div>':btn('budget',t('Set a monthly budget')+' '+icon('next'),'setup'))+
+    '<div class="three">'+[[t('Today'),r.today],[t('Everyday'),r.daily],[t('Fixed'),r.fixed]].map(([a,b])=>'<div><small>'+a+'</small><b>'+cash(b)+'</b></div>').join('')+'</div></section>'+
+    '<section>'+pair('<h2>'+t('Recent')+'</h2>',btn('Transactions',t('See all'),'text'))+activity(book.rows.slice(0,4))+'</section>'+
+    '<section>'+pair('<h2>'+t('Daily spending')+'</h2>',btn('Insights',t('Insights'),'text'))+chart(r.Daily)+'</section><section><h2>'+t('By category')+'</h2>'+distribution(r,true)+'</section>'
 }
 function insights(r,p){
-  return monthPicker()+'<section><div class="eyebrow">Net spending · AUD</div><h2 class="big">'+cash(r.total)+'</h2><small>'+comparison(r)+'</small>'+
-    '<div class="segments">'+['Daily','Weekly','Monthly','Yearly'].map(k=>btn('period:'+k,k,period===k?'active':'')).join('')+'</div>'+
-    chart(r[period],true)+pair('Everyday per day',cash(r.average))+pair('Month-end estimate',r.forecast==null?'—':cash(r.forecast))+pair('Calendar year',cash(r.annual))+
-    '<p>Estimate includes fixed costs booked so far and projects everyday spending only.</p></section>'+
-    '<section>'+pair('<h2>Budget</h2>',btn('budget','Edit','text'))+budget('All spending',r.total,p.total)+budget('Fixed',r.fixed,p.fixed)+budget('Everyday',r.daily,p.daily)+Object.entries(p.limits).map(([k,v])=>budget(category(k),new Map(r.cats).get(k)||0,v)).join('')+'</section>'+
-    '<section><h2>By category</h2>'+distribution(r)+'<p>Shares use positive category totals after refunds.</p></section>'+
-    '<section><h2>Frequent merchants</h2>'+(r.most.slice(0,10).map(m=>pair(esc(m.name)+' <small>× '+m.count+'</small>',cash(m.value))).join('')||empty('No merchants yet.'))+'</section>'
+  return monthPicker()+'<section><div class="eyebrow">'+t('Net spending · AUD')+'</div><h2 class="big">'+cash(r.total)+'</h2><small>'+comparison(r)+'</small>'+
+    '<div class="segments">'+['Daily','Weekly','Monthly','Yearly'].map(k=>btn('period:'+k,t(k),period===k?'active':'')).join('')+'</div>'+
+    chart(r[period],true)+pair(t('Everyday per day'),cash(r.average))+pair(t('Month-end estimate'),r.forecast==null?'—':cash(r.forecast))+pair(t('Calendar year'),cash(r.annual))+
+    '<p>'+t('Estimate includes fixed costs booked so far and projects everyday spending only.')+'</p></section>'+
+    '<section>'+pair('<h2>'+t('Budget')+'</h2>',btn('budget',t('Edit'),'text'))+budget(t('All spending'),r.total,p.total)+budget(t('Fixed'),r.fixed,p.fixed)+budget(t('Everyday'),r.daily,p.daily)+Object.entries(p.limits).map(([k,v])=>budget(category(k),new Map(r.cats).get(k)||0,v)).join('')+'</section>'+
+    '<section><h2>'+t('By category')+'</h2>'+distribution(r)+'<p>'+t('Shares use positive category totals after refunds.')+'</p></section>'+
+    '<section><h2>'+t('Frequent merchants')+'</h2>'+(r.most.slice(0,10).map(m=>pair(esc(m.name)+' <small>× '+m.count+'</small>',cash(m.value))).join('')||empty(t('No merchants yet.')))+'</section>'
 }
 function list(){
   const f=filters
   const rows=book.rows.filter(e=>(f.all||e.day.startsWith(ym))&&(!query||e.merchant.toLowerCase().includes(query.toLowerCase()))&&
     (!f.from||e.day>=f.from)&&(!f.to||e.day<=f.to)&&(!f.min||e.cents>=f.min)&&(!f.max||e.cents<=f.max)&&
     (!f.category||f.category===(e.category||'-'))&&(!f.origin||e.origin===f.origin)&&(!f.kind||e.kind===f.kind)&&(!f.review||e.review))
-  return pair(rows.length+' transactions',cash(sum(rows)),'meta')+activity(rows.slice(0,limit),true)+(rows.length>limit?btn('more','Show more','secondary'):'')
+  return pair(rows.length+(chinese()?' 笔账单':' transactions'),cash(sum(rows)),'meta')+activity(rows.slice(0,limit),true)+(rows.length>limit?btn('more',t('Show more'),'secondary'):'')
 }
 function transactions(){
-  return (filters.all?'<h3>All months</h3>':monthPicker())+'<div class="search">'+icon('search')+'<input type="search" id="q" aria-label="Search merchants" placeholder="Search merchants" value="'+esc(query)+'">'+mini('filter','Settings','Filters')+'</div>'+
-    (Object.values(filters).some(Boolean)?btn('reset','Clear filters ×','text'):'')+'<div id="list">'+list()+'</div>'
+  return (filters.all?'<h3>'+t('All months')+'</h3>':monthPicker())+'<div class="search">'+icon('search')+'<input type="search" id="q" aria-label="'+t('Search merchants')+'" placeholder="'+t('Search merchants')+'" value="'+esc(query)+'">'+mini('filter','Settings',t('Filters'))+'</div>'+
+    (Object.values(filters).some(Boolean)?btn('reset',t('Clear filters ×'),'text'):'')+'<div id="list">'+list()+'</div>'
 }
 function preferences(){
-  return '<h3>Spending</h3><section>'+link('budget','Monthly budget',titleMonth(),'chart')+link('categories','Categories',book.prefs.categories.length,'tag')+link('rules','Merchant rules',Object.keys(book.prefs.rules).length,'Transactions')+link('shortcut','Apple Pay',book.tokenSince?'Token active':'Set up','wallet')+'</section>'+
-    '<h3>Personal</h3><section>'+link('theme','Appearance & privacy',book.prefs.appearance,'eye')+link('files','Import & backup','','down')+link('syncInfo','Sync & storage',book.queue.length+' pending','sync')+'</section>'+
-    '<h3>Ledger · '+esc(version)+'</h3><section>'+link(update?'update':'check',update?'Update available':'Check for updates')+link('out','Sign out & clear device')+'</section><p>AUD · Australia/Melbourne</p>'
+  return '<h3>'+t('Spending')+'</h3><section>'+link('budget',t('Monthly budget'),titleMonth(),'chart')+link('categories',t('Categories'),book.prefs.categories.length,'tag')+link('rules',t('Merchant rules'),Object.keys(book.prefs.rules).length,'Transactions')+link('shortcut','Apple Pay',book.tokenSince?t('Token active'):t('Set up'),'wallet')+'</section>'+
+    '<h3>'+t('Personal')+'</h3>'+languagePicker()+'<section>'+link('theme',t('Appearance & privacy'),t(book.prefs.appearance),'eye')+link('files',t('Import & backup'),'','down')+link('syncInfo',t('Sync & storage'),pending(book.queue.length),'sync')+'</section>'+
+    '<h3>Ledger · '+esc(version)+'</h3><section>'+link(update?'update':'check',update?t('Update available'):t('Check for updates'))+link('out',t('Sign out & clear device'))+'</section><p>'+t('AUD · Australia/Melbourne')+'</p>'
 }
 function status(){
-  return btn('sync','<i></i>'+(!navigator.onLine?'Offline':issue||book.conflict?'Sync failed':busy?'Syncing…':book.queue.length?'Pending':'Synced'),'status '+(issue||book.conflict||!navigator.onLine?'warn':''),'Sync now')
+  return btn('sync','<i></i>'+(!navigator.onLine?t('Offline'):issue||book.conflict?t('Sync failed'):busy?t('Syncing…'):book.queue.length?t('Pending'):t('Synced')),'status '+(issue||book.conflict||!navigator.onLine?'warn':''),t('Sync now'))
 }
 function render(){
+  document.documentElement.lang=locale
+  nav.setAttribute('aria-label',t('Main'))
   if(!book||locked){
     if(dialog.open)dialog.close()
     nav.innerHTML=''
-    if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1>Ledger</h1><p>Your personal spending, in AUD.</p><label>Access key<input required type="password" name="key" autocomplete="current-password" placeholder="Enter your owner key"></label><button class="primary">Sign in</button><p>Use a trusted device. Your ledger is saved here for offline access.</p></form>'
+    if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1>Ledger</h1><p>'+t('Your personal spending, in AUD.')+'</p><label>'+t('Access key')+'<input required type="password" name="key" autocomplete="current-password" placeholder="'+t('Enter your owner key')+'"></label><button class="primary">'+t('Sign in')+'</button><p>'+t('Use a trusted device. Your ledger is saved here for offline access.')+'</p></form>'+languagePicker()
     return
   }
   document.documentElement.dataset.theme=book.prefs.appearance
@@ -144,10 +162,10 @@ function render(){
   $('meta[name=theme-color]').content=dark?'#131816':'#f8f7f1'
   if($('#q')===document.activeElement){$('.status').outerHTML=status();$('#list').innerHTML=list();return}
   const h=tab==='Home',r=report(book.rows,ym),p=planFor(book.prefs,ym)
-  main.innerHTML='<header>'+(h?logo:'')+'<h1>'+(h?'Ledger':tab)+'</h1>'+(h?mini('mask','eye',book.prefs.mask?'Show values':'Hide values'):'')+btn('add',icon('add'),'plus','Add transaction')+'</header>'+
-    '<div class="signals">'+status()+(book.queue.length||issue||book.conflict?btn('syncInfo',book.queue.length+' pending · Details','text'):update?btn('update','Install update','text'):'')+'</div>'+
+  main.innerHTML='<header>'+(h?logo:'')+'<h1>'+(h?'Ledger':t(tab))+'</h1>'+(h?mini('mask','eye',book.prefs.mask?t('Show values'):t('Hide values')):'')+btn('add',icon('add'),'plus',t('Add transaction'))+'</header>'+
+    '<div class="signals">'+status()+(book.queue.length||issue||book.conflict?btn('syncInfo',pending(book.queue.length)+(chinese()?' · 详情':' · Details'),'text'):update?btn('update',t('Install update'),'text'):'')+'</div>'+
     (h?home(r,p):tab==='Transactions'?transactions():tab==='Insights'?insights(r,p):preferences())
-  nav.innerHTML=tabs.map(k=>btn(k,icon(k)+k,k===tab?'current':'')).join('')
+  nav.innerHTML=tabs.map(k=>btn(k,icon(k)+t(k),k===tab?'current':'')).join('')
   nav.querySelector('.current').setAttribute('aria-current','page')
 }
 
@@ -155,16 +173,16 @@ function render(){
 const field=(key,label,value='',type='text',attrs='')=>'<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>'
 const amount=(k,t,v)=>field(k,t,v?decimal(v):'','text','inputmode="decimal" placeholder="0.00"')
 const toggle=(k,t,v)=>'<label class="toggle"><input type="checkbox" name="'+k+'" '+(v?'checked':'')+'>'+t+'</label>'
-function select(k,t,items,v){
-  return '<label>'+t+'<select name="'+k+'">'+items.map(x=>{
-    const [key,name]=Array.isArray(x)?x:[x,x]
+function select(k,label,items,v){
+  return '<label>'+label+'<select name="'+k+'">'+items.map(x=>{
+    const [key,name]=Array.isArray(x)?x:[x,t(x)]
     return '<option value="'+esc(key)+'" '+(v===key?'selected':'')+'>'+esc(name)+'</option>'
   }).join('')+'</select></label>'
 }
-const groups=(v,all=false)=>book.prefs.categories.filter(c=>all||!c.hidden||v===c.id).map(c=>[c.id,c.name])
-function sheet(title,html,handler,action='Save'){
+const groups=(v,all=false)=>book.prefs.categories.filter(c=>all||!c.hidden||v===c.id).map(c=>[c.id,categoryName(c)])
+function sheet(title,html,handler,action=t('Save')){
   formSave=handler
-  dialog.innerHTML='<header><h2>'+title+'</h2>'+mini('close','close','Close')+'</header><form>'+html+'<p id="error" role="alert"></p>'+(handler?'<button class="primary">'+action+'</button>':'')+'</form>'
+  dialog.innerHTML='<header><h2>'+title+'</h2>'+mini('close','close',t('Close'))+'</header><form>'+html+'<p id="error" role="alert"></p>'+(handler?'<button class="primary">'+action+'</button>':'')+'</form>'
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
@@ -175,13 +193,13 @@ function edit(id,refund=false){
   const old=book.rows.find(r=>r.id===id)
   editing=refund?null:old
   const e=refund?{...old,kind:'Refund',date:Date.now(),origin:'Manual',review:false}:old||{date:Date.now(),kind:'Expense',method:'Apple Pay'}
-  sheet(editing?'Edit transaction':'New transaction',
-    (e.review?'<p class="warn">Possible duplicate. Excluded from spending until you keep it. Delete it if already recorded.</p>':'')+
-    select('kind','Type',kinds,e.kind)+amount('amount','Amount · AUD',e.cents)+field('merchant','Merchant',e.merchant,'text','maxlength="120"')+
-    field('date','Melbourne time',local(e.date).slice(0,16),'datetime-local','required')+
-    select('category','Category',[['','Uncategorised'],...groups(e.category)],e.category||'')+
-    select('method','Payment',payments,e.method)+toggle('fixed','Fixed spending',e.fixed)+toggle('learn','Remember category for this merchant',false)+
-    (editing?'<p>Source · '+(e.origin==='Shortcut'?'Apple Pay shortcut':'Manual')+'</p>'+(e.kind==='Expense'&&!e.review?btn('refund:'+id,'Record refund','secondary'):'')+btn('delete','Delete transaction','danger'):''),
+  sheet(editing?t('Edit transaction'):t('New transaction'),
+    (e.review?'<p class="warn">'+t('Possible duplicate. Excluded from spending until you keep it. Delete it if already recorded.')+'</p>':'')+
+    select('kind',t('Type'),kinds,e.kind)+amount('amount',t('Amount · AUD'),e.cents)+field('merchant',t('Merchant'),e.merchant,'text','maxlength="120"')+
+    field('date',t('Melbourne time'),local(e.date).slice(0,16),'datetime-local','required')+
+    select('category',t('Category'),[['',t('Uncategorised')],...groups(e.category)],e.category||'')+
+    select('method',t('Payment'),payments,e.method)+toggle('fixed',t('Fixed spending'),e.fixed)+toggle('learn',t('Remember category for this merchant'),false)+
+    (editing?'<p>'+t('Source')+' · '+(e.origin==='Shortcut'?t('Apple Pay shortcut'):t('Manual'))+'</p>'+(e.kind==='Expense'&&!e.review?btn('refund:'+id,t('Record refund'),'secondary'):'')+btn('delete',t('Delete transaction'),'danger'):''),
     async d=>{
       const date=d.date===local(e.date).slice(0,16)?e.date:melbourneTime(d.date)
       const value=entry({id:editing?.id||uuid(),date,cents:cents(d.amount),merchant:d.merchant,category:d.category||null,
@@ -193,7 +211,7 @@ function edit(id,refund=false){
         op.settings=settings(editPrefs);op.settingsBase=baseRev
       }
       await save(op)
-    },e.review?'Keep this transaction':'Save')
+    },e.review?t('Keep this transaction'):t('Save'))
   const f=$('dialog form').elements
   let chosen=false
   f.merchant.oninput=()=>{
@@ -206,9 +224,9 @@ function edit(id,refund=false){
 }
 function filtersSheet(){
   const f=filters
-  sheet('Filter transactions',toggle('all','Search all months',f.all)+field('from','From',f.from,'date')+field('to','To',f.to,'date')+
-    amount('min','Minimum',f.min)+amount('max','Maximum',f.max)+select('category','Category',[['','Any'],['-','Uncategorised'],...groups(null,true)],f.category)+
-    select('kind','Type',[['','Any'],...kinds],f.kind)+select('origin','Source',[['','Any'],['Shortcut','Apple Pay shortcut'],'Manual'],f.origin)+toggle('review','Only possible duplicates',f.review),
+  sheet(t('Filter transactions'),toggle('all',t('Search all months'),f.all)+field('from',t('From'),f.from,'date')+field('to',t('To'),f.to,'date')+
+    amount('min',t('Minimum'),f.min)+amount('max',t('Maximum'),f.max)+select('category',t('Category'),[['',t('Any')],['-',t('Uncategorised')],...groups(null,true)],f.category)+
+    select('kind',t('Type'),[['',t('Any')],...kinds],f.kind)+select('origin',t('Source'),[['',t('Any')],['Shortcut',t('Apple Pay shortcut')],'Manual'],f.origin)+toggle('review',t('Only possible duplicates'),f.review),
     d=>{
       if(d.min)d.min=cents(d.min)
       if(d.max)d.max=cents(d.max)
@@ -216,14 +234,14 @@ function filtersSheet(){
       check(!d.from||!d.to||d.from<=d.to,'Check the date range.')
       if(d.from||d.to)d.all=true
       filters=d;limit=60;render()
-    },'Apply')
+    },t('Apply'))
 }
 function plan(){
   snapshot()
   const p=planFor(editPrefs,ym),cats=editPrefs.categories
-  sheet('Monthly budget',field('month','From month',ym,'month','required')+'<p>Applies until the next plan. Leave a limit blank to remove it.</p>'+
-    amount('total','Total · AUD',p.total)+amount('daily','Everyday',p.daily)+amount('fixed','Fixed',p.fixed)+
-    '<details><summary>Category limits</summary>'+cats.map(c=>amount('cap_'+c.id,esc(c.name),p.limits[c.id])).join('')+'</details>',async d=>{
+  sheet(t('Monthly budget'),field('month',t('From month'),ym,'month','required')+'<p>'+t('Applies until the next plan. Leave a limit blank to remove it.')+'</p>'+
+    amount('total',t('Total · AUD'),p.total)+amount('daily',t('Everyday'),p.daily)+amount('fixed',t('Fixed'),p.fixed)+
+    '<details><summary>'+t('Category limits')+'</summary>'+cats.map(c=>amount('cap_'+c.id,esc(categoryName(c)),p.limits[c.id])).join('')+'</details>',async d=>{
       const next={limits:{}}
       for(const k of ['total','daily','fixed'])if(d[k])next[k]=cents(d[k])
       for(const c of cats)if(d['cap_'+c.id])next.limits[c.id]=cents(d['cap_'+c.id])
@@ -239,30 +257,30 @@ function plan(){
 }
 function categories(){
   snapshot()
-  sheet('Categories',editPrefs.categories.map((c,i)=>'<div class="manage">'+btn('category:'+i,esc(c.name)+(c.hidden?' · Hidden':''),'text')+
-    (i?mini('up:'+i,'up','Move up'):'')+(i<editPrefs.categories.length-1?mini('down:'+i,'down','Move down'):'')+'</div>').join('')+btn('category','New category','secondary'))
+  sheet(t('Categories'),editPrefs.categories.map((c,i)=>'<div class="manage">'+btn('category:'+i,esc(categoryName(c))+(c.hidden?' · '+t('Hidden'):''),'text')+
+    (i?mini('up:'+i,'up',t('Move up')):'')+(i<editPrefs.categories.length-1?mini('down:'+i,'down',t('Move down')):'')+'</div>').join('')+btn('category',t('New category'),'secondary'))
 }
 function rules(){
   snapshot()
-  sheet('Merchant rules','<p>Your rules match the start of a merchant name and override built-in categories.</p>'+
-    Object.entries(editPrefs.rules).map(([k,v],i)=>pair(esc(k)+' · '+category(v),mini('remove:'+i,'close','Remove rule'))).join('')+
-    field('name','Merchant prefix','','text','required maxlength="120"')+select('category','Category',groups()),async d=>{
+  sheet(t('Merchant rules'),'<p>'+t('Your rules match the start of a merchant name and override built-in categories.')+'</p>'+
+    Object.entries(editPrefs.rules).map(([k,v],i)=>pair(esc(k)+' · '+category(v),mini('remove:'+i,'close',t('Remove rule')))).join('')+
+    field('name',t('Merchant prefix'),'','text','required maxlength="120"')+select('category',t('Category'),groups()),async d=>{
       check(norm(d.name)&&d.category,'Enter a merchant and choose a category.')
       editPrefs.rules[norm(d.name)]=d.category;await savePrefs()
-    },'Save rule')
+    },t('Save rule'))
 }
 const endpoint=location.origin+'/api/v1/transactions/apple-pay'
 function shortcut(){
-  sheet('Apple Pay','<p>In Shortcuts, run a Transaction automation immediately. POST JSON with amount, merchant, currency (AUD), transactionDate (ISO 8601), source (apple_pay) and a stable idempotencyKey.</p>'+
-    '<code>'+esc(endpoint)+'</code>'+btn('copyURL','Copy API address','secondary')+
-    '<p>Authorization · Bearer + space + write token. Test with a small payment and check Recent.</p>'+
-    btn('rotate',book.tokenSince?'Replace write token':'Create write token','primary')+(book.tokenSince?btn('revoke','Revoke token','danger'):'')+
-    '<h3>Last requests</h3>'+(book.events.map(e=>pair(esc(e.status),local(e.stamp).replace('T',' '),'meta')).join('')||empty('No authenticated requests yet.')))
+  sheet('Apple Pay','<p>'+t('In Shortcuts, run a Transaction automation immediately. POST JSON with amount, merchant, currency (AUD), transactionDate (ISO 8601), source (apple_pay) and a stable idempotencyKey.')+'</p>'+
+    '<code>'+esc(endpoint)+'</code>'+btn('copyURL',t('Copy API address'),'secondary')+
+    '<p>'+t('Authorization · Bearer + space + write token. Test with a small payment and check Recent.')+'</p>'+
+    btn('rotate',book.tokenSince?t('Replace write token'):t('Create write token'),'primary')+(book.tokenSince?btn('revoke',t('Revoke token'),'danger'):'')+
+    '<h3>'+t('Last requests')+'</h3>'+(book.events.map(e=>pair(esc(t(e.status)),local(e.stamp).replace('T',' '),'meta')).join('')||empty(t('No authenticated requests yet.'))))
 }
 function files(){
-  sheet('Import & backup','<p>'+book.rows.length+' records · '+cash(sum(book.rows))+' net spending</p>'+
-    btn('json','Save JSON backup','primary')+btn('csv','Export CSV','secondary')+
-    '<p>Files include private data. Save them in a safe place. JSON includes budgets, categories and rules.</p><label>Import Ledger JSON or CSV<input type="file" id="file" accept=".csv,.json,text/csv,application/json"></label>')
+  sheet(t('Import & backup'),'<p>'+records(book.rows.length)+' · '+t('Net spending')+' '+cash(sum(book.rows))+'</p>'+
+    btn('json',t('Save JSON backup'),'primary')+btn('csv',t('Export CSV'),'secondary')+
+    '<p>'+t('Files include private data. Save them in a safe place. JSON includes budgets, categories and rules.')+'</p><label>'+t('Import Ledger JSON or CSV')+'<input type="file" id="file" accept=".csv,.json,text/csv,application/json"></label>')
   $('#file').onchange=async e=>{
     try{
       const file=e.target.files[0]
@@ -270,20 +288,20 @@ function files(){
       check(file.size<=16000000,'File too large.')
       importing=decode(await file.text(),book.prefs)
       review(false)
-    }catch(err){notice(err.message)}
+    }catch(err){notice(err instanceof SyntaxError?'Invalid JSON.':err.message)}
   }
 }
 function review(replace){
   const data=importing
   const v=preview(book,data,replace)
-  sheet('Review '+data.kind,pair('File',data.rows.length+' · '+cash(sum(data.rows)))+
-    pair('New',v.inserted.length)+pair('Already saved',v.existing.length)+pair('Skipped conflicts',v.conflicts.length)+
-    pair('After import',v.afterCount+' · '+cash(v.afterSum))+
-    (data.kind==='CSV'?'':btn('mode:'+(replace?'merge':'replace'),replace?'Switch to merge':'Switch to full restore','secondary'))+
-    '<p>'+(replace?'Full restore replaces all records, rules and budgets. Export a backup first.':'Merge keeps existing IDs and settings. An empty, unconfigured ledger also imports settings.')+'</p>',
+  sheet(t('Review')+' '+t(data.kind),pair(t('File'),data.rows.length+' · '+cash(sum(data.rows)))+
+    pair(t('New'),v.inserted.length)+pair(t('Already saved'),v.existing.length)+pair(t('Skipped conflicts'),v.conflicts.length)+
+    pair(t('After import'),v.afterCount+' · '+cash(v.afterSum))+
+    (data.kind==='CSV'?'':btn('mode:'+(replace?'merge':'replace'),replace?t('Switch to merge'):t('Switch to full restore'),'secondary'))+
+    '<p>'+(replace?t('Full restore replaces all records, rules and budgets. Export a backup first.'):t('Merge keeps existing IDs and settings. An empty, unconfigured ledger also imports settings.'))+'</p>',
     async()=>{
       if(replace){
-        check(navigator.onLine&&confirm('Replace all ledger data with this backup?'),'Restore cancelled or offline.')
+        check(navigator.onLine&&confirm(t('Replace all ledger data with this backup?')),'Restore cancelled or offline.')
         await sync({restore:v.op})
       }else{
         check(book.rows.length+v.inserted.length===v.afterCount,'Ledger changed. Preview again.')
@@ -292,8 +310,8 @@ function review(replace){
       }
       check(!book.queue.length&&!issue,'Saved locally. Sync before verifying totals.')
       check(book.rows.length===v.afterCount&&sum(book.rows)===v.afterSum,'Ledger changed. Compare totals before retrying.')
-      return 'Verified · '+v.afterCount+' records · '+cash(v.afterSum)
-    },replace?'Replace ledger':'Merge')
+      return (chinese()?'已核对 · ':'Verified · ')+records(v.afterCount)+' · '+cash(v.afterSum)
+    },replace?t('Replace ledger'):t('Merge'))
 }
 function download(type){
   const blob=new Blob([type==='csv'?csv(book):backup(book)],{type:type==='csv'?'text/csv;charset=utf-8':'application/json'})
@@ -301,15 +319,27 @@ function download(type){
   a.href=URL.createObjectURL(blob);a.download='Ledger-'+day(Date.now())+'.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function syncSheet(){
-  sheet('Sync & storage','<p>Last sync · '+(book.last?local(book.last).replace('T',' '):'Never')+'</p>'+pair('Pending changes',book.queue.length)+
-    '<p>Offline records are kept on this device. Reopen Ledger online to sync. Keep a JSON backup before clearing Safari data.</p>'+
-    '<p class="warn">'+esc(book.conflict||issue)+'</p>'+btn('sync','Sync now','primary')+
-    (book.conflict?btn('json','Save local backup','secondary')+btn('discard','Discard pending changes','danger'):''))
+  sheet(t('Sync & storage'),'<p>'+t('Last sync')+' · '+(book.last?local(book.last).replace('T',' '):t('Never'))+'</p>'+pair(t('Pending changes'),book.queue.length)+
+    '<p>'+t('Offline records are kept on this device. Reopen Ledger online to sync. Keep a JSON backup before clearing Safari data.')+'</p>'+
+    '<p class="warn">'+esc(t(book.conflict||issue))+'</p>'+btn('sync',t('Sync now'),'primary')+
+    (book.conflict?btn('json',t('Save local backup'),'secondary')+btn('discard',t('Discard pending changes'),'danger'):''))
 }
 async function action(a){
   const [cmd,arg]=a.split(':')
   if(tabs.includes(cmd))return go(cmd)
   switch(cmd){
+    case 'language':{
+      if(arg===locale)return
+      const key=$('#login [name=key]')?.value
+      const saved=changeLanguage(arg)
+      if(key!==undefined)main.replaceChildren()
+      $('#notice').textContent=''
+      render()
+      if(key!==undefined)$('#login [name=key]').value=key
+      $('.language .active').focus({preventScroll:true})
+      if(!saved)notice('Could not save language on this device.')
+      break
+    }
     case 'close':dialog.close();break
     case 'prev':case 'next':case 'month':ym=cmd==='month'?month(Date.now()):shift(ym,cmd==='next'?1:-1);render();break
     case 'period':period=arg;render();break
@@ -318,7 +348,7 @@ async function action(a){
     case 'reset':filters={};render();break
     case 'edit':case 'add':case 'refund':edit(arg,cmd==='refund');break
     case 'delete':
-      if(confirm('Delete this transaction?')){
+      if(confirm(t('Delete this transaction?'))){
         await save({id:uuid(),changes:[{id:editing.id,base:editing.rev,value:null}]});dialog.close()
       }break
     case 'budget':plan();break
@@ -330,8 +360,8 @@ async function action(a){
     }
     case 'category':{
       const c=editPrefs.categories[arg]||{id:uuid()}
-      sheet('Category',field('name','Name',c.name,'text','required maxlength="50"')+toggle('fixed','Fixed by default',c.fixed)+toggle('hidden','Hidden',c.hidden),async d=>{
-        Object.assign(c,{name:d.name,fixed:!!d.fixed,hidden:!!d.hidden})
+      sheet(t('Category'),field('name',t('Name'),c.name?categoryName(c):'','text','required maxlength="50"')+toggle('fixed',t('Fixed by default'),c.fixed)+toggle('hidden',t('Hidden'),c.hidden),async d=>{
+        Object.assign(c,{name:c.name&&d.name===categoryName(c)?c.name:d.name,fixed:!!d.fixed,hidden:!!d.hidden})
         if(!arg&&!editPrefs.categories.includes(c))editPrefs.categories.push(c)
         await savePrefs()
       });break
@@ -340,26 +370,26 @@ async function action(a){
     case 'remove':delete editPrefs.rules[Object.keys(editPrefs.rules)[arg]];await savePrefs();rules();break
     case 'theme':
       snapshot()
-      sheet('Appearance & privacy',select('appearance','Theme',['System','Light','Dark'],editPrefs.appearance)+toggle('mask','Hide amounts in summaries',editPrefs.mask)+toggle('cover','Hide page when inactive',editPrefs.cover),
+      sheet(t('Appearance & privacy'),select('appearance',t('Theme'),['System','Light','Dark'],editPrefs.appearance)+toggle('mask',t('Hide amounts in summaries'),editPrefs.mask)+toggle('cover',t('Hide page when inactive'),editPrefs.cover),
         async d=>{Object.assign(editPrefs,{appearance:d.appearance,mask:!!d.mask,cover:!!d.cover});await savePrefs()});break
     case 'mask':snapshot();editPrefs.mask=!editPrefs.mask;await savePrefs();break
     case 'shortcut':shortcut();break
-    case 'copyURL':case 'copyKey':await navigator.clipboard.writeText(cmd==='copyURL'?endpoint:$('#token').textContent);notice('Copied');break
+    case 'copyURL':case 'copyKey':await navigator.clipboard.writeText(cmd==='copyURL'?endpoint:$('#token').textContent);notice(t('Copied'));break
     case 'rotate':case 'revoke':{
-      if(book.tokenSince&&!confirm('The previous shortcut token will stop working. Continue?'))return
+      if(book.tokenSince&&!confirm(t('The previous shortcut token will stop working. Continue?')))return
       const result=await api('token',{action:cmd})
-      if(result.token)sheet('Write token','<p>Copy now. This token will not be shown again. Keep it in your private shortcut.</p><code id="token">'+esc(result.token)+'</code>'+btn('copyKey','Copy token','primary'))
+      if(result.token)sheet(t('Write token'),'<p>'+t('Copy now. This token will not be shown again. Keep it in your private shortcut.')+'</p><code id="token">'+esc(result.token)+'</code>'+btn('copyKey',t('Copy token'),'primary'))
       else dialog.close()
       await sync();break
     }
     case 'syncInfo':syncSheet();break
     case 'sync':await sync();if(dialog.open)syncSheet();else if(issue)notice(issue);break
-    case 'discard':if(confirm('Discard all unsynced edits and reload the server copy?')){await sync({discard:true});dialog.close()}break
+    case 'discard':if(confirm(t('Discard all unsynced edits and reload the server copy?'))){await sync({discard:true});dialog.close()}break
     case 'files':files();break
     case 'json':case 'csv':download(cmd);break
     case 'mode':review(arg==='replace');break
-    case 'out':if(confirm('Clear all local records and sign out?')){await logout();location.reload()}break
-    case 'check':check(reg,'Offline support unavailable.');await reg.update();notice(reg.installing||reg.waiting?'Update found':'Up to date');break
+    case 'out':if(confirm(t('Clear all local records and sign out?'))){await logout();location.reload()}break
+    case 'check':check(reg,'Offline support unavailable.');await reg.update();notice(reg.installing||reg.waiting?t('Update found'):t('Up to date'));break
     case 'update':
       check(!book.queue.length&&!busy,'Finish syncing before updating.')
       if(reg?.waiting)reg.waiting.postMessage('activate')
@@ -425,5 +455,5 @@ async function updates(){
     controlled=true
   }
 }
-load().then(refresh).catch(()=>{main.textContent='Allow website storage to open Ledger.'})
-updates().catch(()=>notice('Could not prepare offline access. Reopen online.'))
+load().then(refresh).catch(()=>{main.textContent=t('Allow website storage to open Ledger.')})
+updates().catch(()=>notice(t('Could not prepare offline access. Reopen online.')))
