@@ -24,7 +24,6 @@ svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.8;
 header,.pair,.three,.signals,.row,.month,.link,.manage,.search,.segments,nav{display:flex;align-items:center}
 header{gap:.65rem}
 header h1,header h2,.manage .text{flex:1}
-.logo{width:2.2rem;border-radius:26%}
 .mini,.plus{width:44px;height:44px;border-radius:50%;color:var(--accent);flex:none}
 .plus,.primary{background:var(--accent);color:var(--paper)}
 .signals,.pair,.three,.month{justify-content:space-between;gap:.5rem}
@@ -101,7 +100,6 @@ input[type=checkbox]{min-height:0;width:1.25rem;height:1.25rem;margin:0;accent-c
 .secondary{background:var(--tint);color:var(--accent)}
 .danger,.warn,#error{color:var(--warm)}
 #login{max-width:23rem;margin:14vh auto 0}
-#login .logo{width:4rem;margin-bottom:1rem}
 #login label{margin-top:2rem}
 .language{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;border-bottom:1px solid var(--hair)}
 .language h3{margin:0;color:var(--ink);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:normal}
@@ -117,7 +115,8 @@ code{display:block;word-break:break-all;background:var(--tint);padding:.85rem;bo
 @media(min-width:650px){main{padding-top:2rem}dialog{inset:0;margin:auto;border-radius:1.5rem;max-width:29rem}}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:slide .18s ease-out}@keyframes slide{from{transform:translateY(12px);opacity:.65}}}
 
-h1.brand{font:400 2.35rem/1.18 Georgia,"Times New Roman",serif;letter-spacing:-.045em;color:var(--accent)}
-#login .brand{font-size:2.9rem;margin-bottom:.4rem}
-.hero h2,.three b,.big,.row b,.share b{color:var(--accent)}
-.hero{border:1px solid var(--hair);border-radius:1.15rem}
+h1.brand{min-width:0}
+.brand img{display:block;width:7.25rem;max-width:100%;height:auto}
+#login .brand img{width:9rem;margin-bottom:.85rem}
+:root[data-theme=Light] .brand img{filter:brightness(.48)}
+@media(prefers-color-scheme:light){:root[data-theme=System] .brand img{filter:brightness(.48)}}

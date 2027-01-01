@@ -109,6 +109,8 @@ async function run(){
     await shot('small-zh')
     await page.reload()
     await el('#total').waitFor()
+    await el("header .brand img").evaluate(img=>img.decode())
+    assert.equal(await el("header .brand img").getAttribute("alt"),"Lēdger")
     assert.equal(await el('nav .current').innerText(),'首页')
     await click('Settings');await click('language:en-AU');await click('Home')
     await click('add');await fill('merchant','Cafe <tag>');await fill('amount','0.29');await done()
@@ -158,3 +160,4 @@ async function run(){
   }finally{await browser.close();app.close()}
 }
 run().catch(err=>{console.error(err);process.exitCode=1})
+

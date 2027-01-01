@@ -40,7 +40,7 @@ const category=id=>esc(categoryName(group(id)))
 const cash=n=>book.prefs.mask?'••••':esc(money(n))
 const fmt=(s,opts)=>new Date(s+'T12:00:00Z').toLocaleDateString(locale,{timeZone:'UTC',...opts})
 const titleMonth=()=>fmt(ym+'-01',{month:'long',year:'numeric'})
-const logo='<img class="logo" src="/icon-180.png" alt="">'
+const brand='<h1 class="brand"><img src="/wordmark.png" width="400" height="157" alt="Lēdger"></h1>'
 function notice(text){
   clearTimeout(notifyTimer)
   const node=dialog.open?$('#error'):$('#notice')
@@ -155,7 +155,7 @@ function render(){
     document.documentElement.dataset.theme='Dark'; document.querySelector("meta[name=theme-color]").content='#0e0d0b'
     if(dialog.open)dialog.close()
     nav.innerHTML=''
-    if(!$('#login'))main.innerHTML='<form id="login">'+logo+'<h1 class="brand" aria-label="Ledger">Lēdger</h1><p>'+t('Your personal spending, in AUD.')+'</p><label>'+t('Access key')+'<input required type="password" name="key" autocomplete="current-password" placeholder="'+t('Enter your owner key')+'"></label><button class="primary">'+t('Sign in')+'</button><p>'+t('Use a trusted device. Your ledger is saved here for offline access.')+'</p></form>'+languagePicker()
+    if(!$('#login'))main.innerHTML='<form id="login">'+brand+'<p>'+t('Your personal spending, in AUD.')+'</p><label>'+t('Access key')+'<input required type="password" name="key" autocomplete="current-password" placeholder="'+t('Enter your owner key')+'"></label><button class="primary">'+t('Sign in')+'</button><p>'+t('Use a trusted device. Your ledger is saved here for offline access.')+'</p></form>'+languagePicker()
     return
   }
   document.documentElement.dataset.theme=book.prefs.appearance
@@ -163,7 +163,7 @@ function render(){
   $('meta[name=theme-color]').content=dark?'#0e0d0b':'#faf6ed'
   if($('#q')===document.activeElement){$('.status').outerHTML=status();$('#list').innerHTML=list();return}
   const h=tab==='Home',r=report(book.rows,ym),p=planFor(book.prefs,ym)
-  main.innerHTML='<header>'+(h?'<h1 class="brand" aria-label="Ledger">Lēdger</h1>':'<h1>'+t(tab)+'</h1>')+(h?mini('mask','eye',book.prefs.mask?t('Show values'):t('Hide values')):'')+btn('add',icon('add'),'plus',t('Add transaction'))+'</header>'+
+  main.innerHTML='<header>'+(h?brand:'<h1>'+t(tab)+'</h1>')+(h?mini('mask','eye',book.prefs.mask?t('Show values'):t('Hide values')):'')+btn('add',icon('add'),'plus',t('Add transaction'))+'</header>'+
     '<div class="signals">'+status()+(book.queue.length||issue||book.conflict?btn('syncInfo',pending(book.queue.length)+(chinese()?' · 详情':' · Details'),'text'):update?btn('update',t('Install update'),'text'):'')+'</div>'+
     (h?home(r,p):tab==='Transactions'?transactions():tab==='Insights'?insights(r,p):preferences())
   nav.innerHTML=tabs.map(k=>btn(k,icon(k)+t(k),k===tab?'current':'')).join('')
